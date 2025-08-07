@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  charuco-calibration:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: charuco-calibration:latest
+    container_name: charuco-calibration
+    volumes:
+      - ./data:/home/charuco/data
+      - ./logs:/home/charuco/logs
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+    network_mode: host
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  charuco-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: charuco-calibration:dev
+    container_name: charuco-calibration-dev
+    volumes:
+      - .:/home/charuco/workspace
+      - ./data:/home/charuco/data
+      - ./logs:/home/charuco/logs
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - PYTHONPATH=/home/charuco/workspace
+    ports:
+      - "8888:8888"  # Jupyter
+    network_mode: host
+    stdin_open: true
+    tty: true
+    command: bash
+    restart: unless-stopped
+
+  charuco-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gpu
+    image: charuco-calibration:gpu
+    container_name: charuco-calibration-gpu
+    runtime: nvidia
+    volumes:
+      - ./data:/home/charuco/data
+      - ./logs:/home/charuco/logs
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    network_mode: host
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: charuco-calibration:dev
+    container_name: charuco-jupyter
+    volumes:
+      - .:/home/charuco/workspace
+      - ./data:/home/charuco/data
+      - ./examples:/home/charuco/examples
+    ports:
+      - "8888:8888"
+    environment:
+      - PYTHONPATH=/home/charuco/workspace
+    command: >
+      bash -c "
+        cd /home/charuco/workspace &&
+        jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root
+        --NotebookApp.token='' --NotebookApp.password=''
+      "
+    restart: unless-stopped

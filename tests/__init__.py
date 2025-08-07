@@ -1,0 +1,1 @@
+"""Test suite for CharuCo calibration package."""
